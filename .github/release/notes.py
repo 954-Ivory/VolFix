@@ -22,6 +22,14 @@ def release_notes(tag):
     return english, chinese
 
 
+def activation_label(language):
+    path = Path("VolFix/src/VolFix/Resources") / f"Strings{language}.resx"
+    label = ElementTree.parse(path).findtext("data[@name='ActivateCurrent']/value")
+    if not label:
+        raise SystemExit(f"Missing ActivateCurrent in {path}.")
+    return label
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag")
@@ -37,6 +45,8 @@ def main():
     if args.tag is not None and args.tag != tag:
         raise SystemExit(f"Expected {tag}, got {args.tag}.")
     english, chinese = release_notes(tag)
+    activate_en = activation_label("")
+    activate_zh = activation_label(".zh-Hans")
     if not args.output:
         print(f"{tag} has English and Simplified Chinese release notes.")
         return
@@ -50,7 +60,7 @@ def main():
 
 {english}
 
-Extract the ZIP, run **VolFix.exe**, then choose **Repair current device** in the tray menu.
+Extract the ZIP, run **VolFix.exe**, then choose **{activate_en}** in the tray menu.
 
 [Quick start]({docs}/README.md#quick-start) · [How it works]({docs}/readme/architecture.md)
 
@@ -58,7 +68,7 @@ Extract the ZIP, run **VolFix.exe**, then choose **Repair current device** in th
 
 {chinese}
 
-解压后运行 **VolFix.exe**，在托盘菜单中选择 **修复当前设备**。
+解压后运行 **VolFix.exe**，在托盘菜单中选择 **{activate_zh}**。
 
 [快速上手]({docs}/readme/README.zh-CN.md#快速上手) · [工作原理]({docs}/readme/architecture.zh-CN.md)
 """

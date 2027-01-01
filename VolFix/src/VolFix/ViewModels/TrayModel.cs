@@ -17,7 +17,14 @@ internal sealed class DeviceRow(AudioDevice device, TrayModel owner) : Observabl
     public AudioDevice Device => device;
     public string Label => device.IsDefault ? owner.Text.Format("CurrentOutput", device.Name)
         : device.Connected ? owner.Text.Format("Connected", device.Name) : device.Name;
-    internal void RefreshLabel() => OnPropertyChanged(nameof(Label));
+    public string ActionTip => owner.Text.Format(Enabled ? "DeactivateDevice" : "ActivateDevice", device.Name);
+
+    internal void RefreshLabel()
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(ActionTip));
+    }
+
     public bool Enabled
     {
         get => owner.Settings.Includes(device.Key);
@@ -25,6 +32,7 @@ internal sealed class DeviceRow(AudioDevice device, TrayModel owner) : Observabl
         {
             owner.Save(owner.Settings.WithDevice(device.Key, value));
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ActionTip));
         }
     }
 }
@@ -44,14 +52,14 @@ internal sealed partial class TrayModel : ObservableObject, IDisposable
     public string DeviceLabel => Text[Devices.Count == 0 ? "NoDevices" : "Devices"];
     public bool CanRepair => Settings.ShouldRepair(Current);
     public string ActionLabel => Text[CanRepair ? "Reactivate" : IsPaused ? "Resume" :
-        Current != null ? "EnableCurrent" : "Refresh"];
+        Current != null ? "ActivateCurrent" : "Refresh"];
 
     private (string Text, StatusTone Tone) Status => snapshot.State switch
     {
         _ when IsPaused => (Text["Paused"], StatusTone.Inactive),
         RepairState.Error => (Text["Retrying"], StatusTone.Inactive),
         _ when Current is null => (Text["WaitingForOutput"], StatusTone.Inactive),
-        _ when !CanRepair => (Text["Disabled"], StatusTone.Inactive),
+        _ when !CanRepair => (Text["Inactive"], StatusTone.Inactive),
         RepairState.Ready => (Text["Active"], StatusTone.Running),
         RepairState.MediaPlaying => (Text["MediaPlaying"], StatusTone.Yielding),
         RepairState.Monitoring => (Text["WaitingForControl"], StatusTone.Yielding),

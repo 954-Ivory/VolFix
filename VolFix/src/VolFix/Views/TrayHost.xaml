@@ -68,7 +68,7 @@
                     </MenuItem.ItemTemplate>
                     <MenuItem.ItemContainerStyle>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Setter Property="ToolTip" Value="{Binding Device.Name}"/>
+                            <Setter Property="ToolTip" Value="{Binding ActionTip}"/>
                             <Setter Property="IsCheckable" Value="True"/>
                             <Setter Property="StaysOpenOnClick" Value="True"/>
                             <Setter Property="IsChecked" Value="{Binding Enabled, Mode=TwoWay}"/>
