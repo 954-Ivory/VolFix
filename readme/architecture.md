@@ -56,9 +56,9 @@ To add a language, copy the English resource to `Strings.<language-code>.resx`. 
 
 ## Build and release
 
-The [GitHub Actions workflow](../.github/workflows/build.yml) builds and tests the solution with .NET 10 on Windows Server 2022 and 2025. Pull requests and manual runs with **Publish** unchecked stop after these checks.
+The [GitHub Actions workflow](../.github/workflows/build.yml) checks formatting, versions and bilingual release notes alongside the .NET 10 builds and tests on Windows Server 2022 and 2025.
 
-After both jobs pass on `main`, [Versionize](https://github.com/versionize/versionize) reads the commits since the last release tag. The first release uses the version already in [VolFix.csproj](../VolFix/src/VolFix/VolFix.csproj). Subsequent releases use the highest applicable change in the batch.
+After changes land on `main`, [Release Please](https://github.com/googleapis/release-please) maintains a release PR based on commits since the last release. It updates the [version manifest](../.github/release/manifest.json) and [VolFix.csproj](../VolFix/src/VolFix/VolFix.csproj) together. The highest applicable change determines the proposed version.
 
 | Commit | Version change |
 | --- | --- |
@@ -69,8 +69,14 @@ After both jobs pass on `main`, [Versionize](https://github.com/versionize/versi
 
 Before merging a change to audio behavior, test it on Windows with a Bluetooth speaker. Check that VolFix yields control during playback, recovers after pausing and releases the previous output when you switch devices. Try the slider, speaker buttons and media keys, and listen for changes in volume.
 
-The Windows Server 2025 release job updates the project version, checks the published executable and packages `VolFix.exe`, [LICENSE](../LICENSE) and [ThirdPartyNotices.txt](../licenses/ThirdPartyNotices.txt) at the root of the portable ZIP. Actions keeps the ZIP and SHA-256 checksum for seven days. Once the checksum passes, the workflow pushes the version commit and tag together, uploads both files to a draft and publishes it automatically.
+### Publish a release
 
-Each [release](https://github.com/954-Ivory/VolFix/releases) includes changes from the commit history and links to both languages of the guides at the packaged commit. The README download links follow the latest public release.
+1. Review the proposed version and changes in the release PR. Write the English and Simplified Chinese notes for users in `readme/releases/vX.Y.Z.md` following the [first release](releases/v0.1.0.md). Commit this file when ready to merge, as an automatic branch refresh can overwrite manual edits.
+2. Run `python .github/release/notes.py` to check both language sections and the project version. Merge the release PR once checks pass. Regular feature PRs only update the proposed release.
+3. After checks pass on the merged commit, the workflow creates a tag and draft, verifies the executable version and ZIP checksum, and uploads both assets. The [published release](https://github.com/954-Ivory/VolFix/releases) includes the bilingual notes, download links and guides pinned to the packaged commit.
 
-If an upload fails after the tag was pushed, open [Actions → VolFix](https://github.com/954-Ivory/VolFix/actions/workflows/build.yml) and select **Run workflow** on `main` with **Publish** checked while the tagged commit is still at the tip. An existing public release is skipped. Pushing a matching `vMAJOR.MINOR.PATCH` tag also packages that commit without a version bump.
+The portable Windows x64 ZIP contains `VolFix.exe`, [LICENSE](../LICENSE) and [ThirdPartyNotices.txt](../licenses/ThirdPartyNotices.txt). Actions keeps the ZIP and SHA-256 checksum for seven days.
+
+Pushing a `vX.Y.Z` tag matching both the manifest and project version also starts publication. To resume an interrupted upload, open [Actions → VolFix](https://github.com/954-Ivory/VolFix/actions/workflows/build.yml), select **Run workflow** and choose the existing tag. The workflow skips public releases. A manual run on `main` checks for release PRs again.
+
+The repository setting **Allow GitHub Actions to create and approve pull requests** controls automatic PR creation. The workflow opens and updates PRs. Maintainers decide when to merge.

@@ -56,9 +56,9 @@ flowchart LR
 
 ## 构建与发布
 
-[GitHub Actions 工作流](../.github/workflows/build.yml) 使用 .NET 10 在 Windows Server 2022 和 2025 上构建并测试解决方案。拉取请求和未勾选发布选项的手动运行只执行这两项检查。
+[GitHub Actions 工作流](../.github/workflows/build.yml) 检查文本格式、版本号和双语发布说明，同时用 .NET 10 在 Windows Server 2022 和 2025 上构建并测试解决方案。
 
-推送到 `main` 且两组检查都通过后，[Versionize](https://github.com/versionize/versionize) 会分析上一个版本标签之后的提交。首次发布沿用 [VolFix.csproj](../VolFix/src/VolFix/VolFix.csproj) 中的版本号。后续每批提交按影响最大的变更升级一次。
+日常改动合入 `main` 后，[Release Please](https://github.com/googleapis/release-please) 根据上一个版本以来的提交维护一个发布 PR。它会同步更新[版本清单](../.github/release/manifest.json)和 [VolFix.csproj](../VolFix/src/VolFix/VolFix.csproj)。一批提交按影响最大的变更升级一次。
 
 | 提交 | 版本变化 |
 | --- | --- |
@@ -69,8 +69,14 @@ flowchart LR
 
 涉及音频行为的变更，请在合入前用 Windows 连接蓝牙音箱，验证播放时让出控制、暂停后恢复、切换输出时释放原设备。再测试系统滑块、音箱按键和媒体快捷键，确认实际音量发生变化。
 
-Windows Server 2025 发布任务会更新项目版本，核对可执行文件版本，再将 `VolFix.exe`、[LICENSE](../LICENSE) 和 [ThirdPartyNotices.txt](../licenses/ThirdPartyNotices.txt) 放在便携版 ZIP 的根目录。Actions 保留压缩包和 SHA-256 校验文件 7 天。校验通过后，工作流会同时推送版本提交和标签，把两份文件上传到草稿，再自动公开发布。
+### 发布一个版本
 
-每个[发布版本](https://github.com/954-Ivory/VolFix/releases)都附带根据提交记录生成的变更说明，以及对应构建提交的中英文使用说明和架构文档链接。两份 README 的下载入口会自动指向最新公开版本。
+1. 在发布 PR 中核对版本号和变更列表。按[首版示例](releases/v0.1.0.md)在 `readme/releases/vX.Y.Z.md` 写好面向用户的英文和简体中文说明。准备合并时再提交这份文件，避免发布分支自动更新时覆盖手工修改。
+2. 运行 `python .github/release/notes.py`，检查两个语言段落和项目版本。确认检查通过后合并发布 PR。普通功能 PR 只会更新待发布内容。
+3. 合并后的检查通过时，工作流为对应提交创建标签和草稿，核对可执行文件版本与 ZIP 校验值。两份附件上传后，[发布页面](https://github.com/954-Ivory/VolFix/releases)会显示双语说明、下载入口和该提交的文档链接。
 
-如果标签已推送但上传中断，且 `main` 仍指向该标签，打开 [Actions → VolFix](https://github.com/954-Ivory/VolFix/actions/workflows/build.yml)，选择 **Run workflow**，分支选 `main` 并勾选 **发布或续传当前版本**。已公开的版本会自动跳过。直接推送与项目版本一致的 `v主版本号.次版本号.修订号` 标签也能触发打包，版本号沿用标签的值。
+Windows x64 便携包包含 `VolFix.exe`、[LICENSE](../LICENSE) 和 [ThirdPartyNotices.txt](../licenses/ThirdPartyNotices.txt)。Actions 保留 ZIP 和 SHA-256 校验文件 7 天。
+
+手动推送与清单和项目版本一致的 `vX.Y.Z` 标签也会触发发布。上传中断时，打开 [Actions → VolFix](https://github.com/954-Ivory/VolFix/actions/workflows/build.yml)，选择 **Run workflow** 并指定已有标签。已公开的版本会自动跳过。在 `main` 上手动运行会重新检查发布 PR。
+
+仓库设置中的 **Allow GitHub Actions to create and approve pull requests** 控制自动创建 PR。工作流只负责创建和更新 PR，由维护者决定何时合并。
