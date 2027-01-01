@@ -10,7 +10,7 @@ VolFix is a Windows x64 tray app for Bluetooth speakers and headphones that stop
 
 1. Download `VolFix-<version>-win-x64-portable.zip` under **Assets** on the [latest release page](https://github.com/954-Ivory/VolFix/releases/latest). Extract it and run `VolFix.exe`. The portable build includes the .NET 10 Desktop Runtime.
 2. Set your Bluetooth speaker or headphones as the default output in Windows.
-3. Click the purple waveform in the system tray and select **Activate current device**. You can select several paired devices under **Devices**. VolFix activates automatically when a selected device becomes the default output.
+3. Click the purple waveform in the system tray and turn on **Enable VolFix** if it is off. Choose **Activate current device**. You can select several paired devices under **Devices**. VolFix activates automatically when a selected device becomes the default output.
 4. Play a video, pause it, then lower the Windows volume. Check whether the slider stays put and a familiar notification sounds quieter.
 
 For **v0.1.0**, see the [menu and instructions for that release](https://github.com/954-Ivory/VolFix/blob/v0.1.0/README.md).
@@ -26,8 +26,7 @@ For **v0.1.0**, see the [menu and instructions for that release](https://github.
 | **Activate** | Check a device under **Devices**, or choose **Activate current device** for the default output. |
 | **Deactivate** | Uncheck that device. VolFix remembers the other selections. |
 | **Reactivate** | Restart the session on the current output while keeping it selected. |
-| **Pause** | Temporarily suspend VolFix for all devices and keep your selections. |
-| **Resume** | Continue with your previous selections. |
+| **Enable VolFix** | Turn off to pause all devices. Turn on to resume with your previous selections. VolFix remembers this setting when it restarts. |
 
 Hover over a device to see its full name and what a click will do.
 
@@ -38,7 +37,7 @@ Hover over a device to see its full name and what a click will do.
 | 🟢 Active | The silent loop is playing and Windows has selected VolFix as the current media session. |
 | 🟡 Media playing, Resuming or Waiting for control | Another player has priority or VolFix is waiting to regain control. |
 | 🔴 Inactive | The current output is unchecked. Choose **Activate current device**. |
-| 🔴 Paused | Choose **Resume** to use the devices you selected earlier. |
+| 🔴 Paused | Turn on **Enable VolFix** to resume with your previous selections. |
 | 🔴 Waiting for Bluetooth audio, Starting or Retrying after error | Hover over the icon for the status. Check that your Bluetooth device is connected and set as the default output. |
 
 VolFix keeps a silent audio loop running and hides its media card while another player is active. By default, it requests the card again 500 ms after playback pauses. Increase **Media card delay** if the card appears between tracks. Windows may route media keys to VolFix when the card returns.

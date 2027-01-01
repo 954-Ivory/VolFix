@@ -20,7 +20,7 @@ flowchart LR
 - [TrayModel](../VolFix/src/VolFix/ViewModels/TrayModel.cs) receives status snapshots on the WPF UI thread and updates the menu, tooltip and tray indicator. [LocalData](../VolFix/src/VolFix/Storage/LocalData.cs) saves the user's preferences.
 - [AudioEngine](../VolFix/src/VolFix/Audio/AudioEngine.cs) owns the audio objects on a background thread. It refreshes the device list when the menu opens, the default output changes or Windows reports device changes. It also scans every 15 seconds.
 - [DeviceCatalog](../VolFix/src/VolFix/Audio/DeviceCatalog.cs) matches Windows pairing records from [BluetoothInventory](../VolFix/src/VolFix/Audio/BluetoothInventory.cs) to stereo or LE Audio outputs by container ID or Bluetooth address. It prefers the default output, then a connected one, and skips hands-free-only devices.
-- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) binds to the default multimedia output when it is connected and checked under **Devices**. Switching outputs or choosing **Pause** or **Reactivate** releases the player and volume listener. Each session starts with a fresh policy.
+- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) binds to the default multimedia output when it is connected and checked under **Devices**. Switching outputs, turning off **Enable VolFix** or choosing **Reactivate** releases the player and volume listener. Each session starts with a fresh policy.
 
 ## Media sessions
 
@@ -30,7 +30,7 @@ By default, VolFix waits 500 ms after the other player pauses before requesting 
 
 ### Activation and pause
 
-**Activate** and **Deactivate** change the selection for one device. **Inactive** means the current output is unchecked. A checked device can be offline or waiting to become the default output. **Reactivate** recreates the current session and clears its pending volume changes. **Pause** sets the global status to **Paused** and preserves the selections. **Resume** reevaluates the current output.
+**Activate** and **Deactivate** change the selection for one device. **Inactive** means the current output is unchecked. A checked device can be offline or waiting to become the default output. **Reactivate** recreates the current session and clears its pending volume changes. The **Enable VolFix** switch stores its state in `Enabled`. Turning it off sets the global status to **Paused** and preserves the device list. Turning it on reevaluates the current output. **Start with Windows** controls sign-in independently.
 
 ## Volume rollback
 

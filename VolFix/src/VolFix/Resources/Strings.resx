@@ -31,11 +31,11 @@
   <data name="Connected" xml:space="preserve">
     <value>{0}    ·   Connected</value>
   </data>
-  <data name="Pause" xml:space="preserve">
-    <value>Pause</value>
+  <data name="EnableVolFix" xml:space="preserve">
+    <value>Enable VolFix</value>
   </data>
-  <data name="Resume" xml:space="preserve">
-    <value>Resume</value>
+  <data name="EnableVolFixTip" xml:space="preserve">
+    <value>Turn off to pause all devices. Turn on to resume with your previous selections.</value>
   </data>
   <data name="Reactivate" xml:space="preserve">
     <value>Reactivate</value>

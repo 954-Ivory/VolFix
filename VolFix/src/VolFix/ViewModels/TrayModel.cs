@@ -44,19 +44,26 @@ internal sealed partial class TrayModel : ObservableObject, IDisposable
     public Preferences Settings { get; private set; } = LocalData.Load();
     public IReadOnlyList<DeviceRow> Devices { get; private set; } = [];
     public UiText Text { get; private set; }
-    public string PauseLabel => Text[Settings.Enabled ? "Pause" : "Resume"];
-    public bool IsPaused => !Settings.Enabled;
+    public bool IsVolFixEnabled
+    {
+        get => Settings.Enabled;
+        set
+        {
+            Save(Settings with { Enabled = value });
+            OnPropertyChanged();
+        }
+    }
+
     private AudioDevice? Current => snapshot.Devices.FirstOrDefault(d => d.IsDefault);
     public string StatusLine => Current is { } device ? Text.Format("StatusWithDevice", Status.Text, device.Name) : Status.Text;
     public StatusTone Indicator => Status.Tone;
     public string DeviceLabel => Text[Devices.Count == 0 ? "NoDevices" : "Devices"];
     public bool CanRepair => Settings.ShouldRepair(Current);
-    public string ActionLabel => Text[CanRepair ? "Reactivate" : IsPaused ? "Resume" :
-        Current != null ? "ActivateCurrent" : "Refresh"];
+    public string ActionLabel => Text[CanRepair ? "Reactivate" : Current != null ? "ActivateCurrent" : "Refresh"];
 
     private (string Text, StatusTone Tone) Status => snapshot.State switch
     {
-        _ when IsPaused => (Text["Paused"], StatusTone.Inactive),
+        _ when !IsVolFixEnabled => (Text["Paused"], StatusTone.Inactive),
         RepairState.Error => (Text["Retrying"], StatusTone.Inactive),
         _ when Current is null => (Text["WaitingForOutput"], StatusTone.Inactive),
         _ when !CanRepair => (Text["Inactive"], StatusTone.Inactive),
@@ -106,8 +113,6 @@ internal sealed partial class TrayModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Indicator));
         OnPropertyChanged(nameof(CanRepair));
         OnPropertyChanged(nameof(ActionLabel));
-        OnPropertyChanged(nameof(PauseLabel));
-        OnPropertyChanged(nameof(IsPaused));
     }
 
     internal void Save(Preferences next)
@@ -140,8 +145,8 @@ internal sealed partial class TrayModel : ObservableObject, IDisposable
     [RelayCommand]
     private void MainAction()
     {
-        if (IsPaused) TogglePause();
-        else if (CanRepair)
+        if (!IsVolFixEnabled) return;
+        if (CanRepair)
         {
             snapshot = snapshot with { State = RepairState.Waiting };
             NotifyStatus();
@@ -150,9 +155,6 @@ internal sealed partial class TrayModel : ObservableObject, IDisposable
         else if (Devices.FirstOrDefault(row => row.Device.IsDefault) is { } row) row.Enabled = true;
         else Refresh();
     }
-
-    [RelayCommand]
-    private void TogglePause() => Save(Settings with { Enabled = !Settings.Enabled });
 
     [RelayCommand]
     private void Refresh() => engine.Refresh();
