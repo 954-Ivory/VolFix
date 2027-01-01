@@ -1,0 +1,9 @@
+ShellLink
+IShellLinkW
+IPropertyStore
+PKEY_AppUserModel_ID
+PKEY_Devices_ContainerId
+PropVariantClear
+SetCurrentProcessExplicitAppUserModelID
+SHChangeNotify
+SLGP_FLAGS

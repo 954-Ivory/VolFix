@@ -1,0 +1,218 @@
+name: VolFix
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish or resume a release / 发布或续传当前版本'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Check text formatting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: editorconfig-checker/action-editorconfig-checker@51f63319f592f97930c73d9c46184d20bd206393 # v3.0.0
+        with:
+          version: v4.1.0
+
+      - name: Check line endings, whitespace and license wrapping
+        run: editorconfig-checker
+
+  build:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Select .NET 10 on runners with multiple SDKs
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+
+      - name: Restore
+        run: dotnet restore VolFix/VolFix.slnx
+
+      - name: Build
+        run: dotnet build VolFix/VolFix.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test VolFix/tests/VolFix.Tests/VolFix.Tests.csproj -c Release --no-build
+
+  release:
+    name: Version and publish
+    needs: [lint, build]
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish)
+    concurrency: volfix-release
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Versionize
+        run: |
+          dotnet tool install Versionize --version 2.8.0 --framework net10.0 --tool-path "$env:RUNNER_TEMP/tools"
+          "$env:RUNNER_TEMP/tools" >> $env:GITHUB_PATH
+
+      - name: Plan release from Conventional Commits
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          project=VolFix/src/VolFix/VolFix.csproj
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            if [[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]]; then
+              echo "A newer main build owns the release."
+              exit 0
+            fi
+            versionize --ignore-insignificant-commits --skip-commit --skip-tag --skip-changelog
+          fi
+
+          version=$(versionize inspect | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::The tag must match $tag in $project."
+            exit 1
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            if [[ "$(git rev-list -1 "$tag")" != "$(git rev-parse HEAD)" ]]; then
+              if ! git diff --quiet -- "$project"; then
+                echo "::error::$tag already points to a different commit."
+                exit 1
+              fi
+              echo "No release-worthy changes since $tag."
+              exit 0
+            fi
+            # Resume an interrupted upload without changing an existing public release.
+            state=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$tag\") | .draft")
+            if [[ "$state" == false ]]; then
+              echo "$tag is already public."
+              exit 0
+            fi
+            echo "draft=$state" >> "$GITHUB_OUTPUT"
+          else
+            if ! git diff --quiet -- "$project"; then
+              git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "chore(release): 发布 $tag" -- "$project"
+            fi
+            git tag "$tag"
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          versionize changelog -v "$version" > "$RUNNER_TEMP/changes.md"
+
+      - name: Select .NET 10 for publishing
+        if: steps.version.outputs.tag != ''
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+
+      - name: Publish self-contained Windows x64 executable
+        if: steps.version.outputs.tag != ''
+        run: >-
+          dotnet publish VolFix/src/VolFix/VolFix.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/win-x64
+
+      - name: Check version and package the portable build
+        if: steps.version.outputs.tag != ''
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $exe = Get-Item -LiteralPath artifacts/win-x64/VolFix.exe
+          $version = $exe.VersionInfo.ProductVersion.Split('+')[0]
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Expected a three-part version, got '$version'."
+          }
+          if ($env:RELEASE_TAG -cne "v$version") {
+            throw "Tag $env:RELEASE_TAG does not match the executable version v$version."
+          }
+
+          $name = "VolFix-$version-win-x64-portable.zip"
+          $archive = "artifacts/$name"
+          Compress-Archive -LiteralPath $exe.FullName, 'LICENSE', 'licenses/ThirdPartyNotices.txt' -DestinationPath $archive
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name`n" | Set-Content -LiteralPath "$archive.sha256" -Encoding ascii -NoNewline
+
+      - name: Upload portable build
+        if: steps.version.outputs.tag != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: VolFix-win-x64
+          path: |
+            artifacts/*.zip
+            artifacts/*.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+      - name: Push version and publish the verified package
+        if: steps.version.outputs.tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          PUSH_VERSION: ${{ steps.version.outputs.push }}
+          HAS_DRAFT: ${{ steps.version.outputs.draft }}
+        run: |
+          set -euo pipefail
+          archive="VolFix-${RELEASE_TAG#v}-win-x64-portable.zip"
+          (cd artifacts && sha256sum --check "$archive.sha256")
+          if [[ "$PUSH_VERSION" == true ]]; then
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$RELEASE_TAG"
+          fi
+
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          docs="$repo/blob/$(git rev-parse HEAD)"
+          assets="$repo/releases/download/$RELEASE_TAG"
+          notes="$RUNNER_TEMP/notes.md"
+          cat > "$notes" <<EOF
+          **Windows x64** · [Portable ZIP / 便携版]($assets/$archive) · [SHA-256]($assets/$archive.sha256)
+
+          Extract the ZIP and run **VolFix.exe**. [Quick start]($docs/README.md#quick-start) · [How it works]($docs/readme/architecture.md)
+
+          解压后运行 **VolFix.exe**。[快速上手]($docs/readme/README.zh-CN.md#快速上手) · [工作原理]($docs/readme/architecture.zh-CN.md)
+
+          EOF
+          sed 's|https://www.github.com/|https://github.com/|g' "$RUNNER_TEMP/changes.md" >> "$notes"
+          if [[ "$HAS_DRAFT" != true ]]; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "VolFix $RELEASE_TAG" --notes-file "$notes"
+          fi
+          gh release upload "$RELEASE_TAG" "artifacts/$archive" "artifacts/$archive.sha256" --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --notes-file "$notes"

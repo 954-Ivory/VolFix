@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets/VolFix.ico</ApplicationIcon>
+    <AssemblyTitle>VolFix</AssemblyTitle>
+    <Product>VolFix</Product>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>en</NeutralLanguage>
+    <Description>VolFix</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../VolFix.Core/VolFix.Core.csproj" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
+    <Resource Include="Assets/VolFix.ico" />
+    <EmbeddedResource Include="Assets/Cover.png" LogicalName="VolFix.Cover.png" />
+  </ItemGroup>
+</Project>

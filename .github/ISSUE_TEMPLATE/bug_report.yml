@@ -1,0 +1,21 @@
+name: Bug report / 问题反馈
+description: Report a bug or device compatibility issue. / 反馈软件或设备兼容性问题。
+labels: [bug]
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened? / 遇到了什么问题？
+      description: |
+        For volume issues, describe the slider and what you heard before and after pausing.
+        如果是音量问题，请说说暂停前后滑块怎么动、实际声音有没有变化。
+      placeholder: |
+        While playing, volume works. After I pause, the slider moves but the speaker stays loud.
+        播放时能调音量。暂停后，滑块从 40% 调到 10%，提示音还是一样响。
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Device and versions (optional) / 设备和版本（选填）
+      placeholder: Tmall Genie X5 · Windows 11 · VolFix 0.1.0

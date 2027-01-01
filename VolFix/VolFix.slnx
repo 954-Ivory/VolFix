@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/VolFix.Core/VolFix.Core.csproj" />
+  <Project Path="src/VolFix/VolFix.csproj" />
+  <Project Path="tests/VolFix.Tests/VolFix.Tests.csproj" />
+</Solution>

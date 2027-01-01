@@ -1,0 +1,25 @@
+# Visual Studio and .NET build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.trx
+*.binlog
+
+# Local publish output and release packages
+artifacts/
+publish/
+*.exe
+*.dll
+*.pdb
+*.msi
+*.msix
+*.nupkg
+*.snupkg
+VolFix-*.zip
+VolFix-*.zip.sha256
+
+# Machine-specific deployment
+/deploy.local.ps1
