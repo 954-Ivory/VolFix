@@ -20,13 +20,17 @@ flowchart LR
 - [TrayModel](../VolFix/src/VolFix/ViewModels/TrayModel.cs) receives status snapshots on the WPF UI thread and updates the menu, tooltip and tray indicator. [LocalData](../VolFix/src/VolFix/Storage/LocalData.cs) saves the user's preferences.
 - [AudioEngine](../VolFix/src/VolFix/Audio/AudioEngine.cs) owns the audio objects on a background thread. It refreshes the device list when the menu opens, the default output changes or Windows reports device changes. It also scans every 15 seconds.
 - [DeviceCatalog](../VolFix/src/VolFix/Audio/DeviceCatalog.cs) matches Windows pairing records from [BluetoothInventory](../VolFix/src/VolFix/Audio/BluetoothInventory.cs) to stereo or LE Audio outputs by container ID or Bluetooth address. It prefers the default output, then a connected one, and skips hands-free-only devices.
-- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) binds to the default multimedia output when it is connected and selected for repair. Switching outputs, pausing repair or choosing **Reactivate** releases the player and volume listener. Each session starts with a fresh policy.
+- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) binds to the default multimedia output when it is connected and checked under **Devices**. Switching outputs or choosing **Pause** or **Reactivate** releases the player and volume listener. Each session starts with a fresh policy.
 
 ## Media sessions
 
 [SilentPlayer](../VolFix/src/VolFix/Audio/SilentPlayer.cs) uses Windows `MediaPlayer` to loop two seconds of zero-valued PCM samples. When another session is playing or changing tracks, VolFix disables Stop, the only enabled control on its media card, and cancels pending volume writes. The silent loop runs independently of the card.
 
-By default, VolFix waits 500 ms after the other player pauses before requesting its card again. The dot turns green when Windows selects VolFix and both the system session and the local player report playback. Windows routes media keys. A longer delay can reduce card changes between tracks.
+By default, VolFix waits 500 ms after the other player pauses before requesting its card again. The tray shows **Active** in green when Windows selects VolFix and both the system session and the local player report playback. Windows routes media keys. A longer delay can reduce card changes between tracks.
+
+### Activation and pause
+
+**Activate** and **Deactivate** change the selection for one device. **Inactive** means the current output is unchecked. A checked device can be offline or waiting to become the default output. **Reactivate** recreates the current session and clears its pending volume changes. **Pause** sets the global status to **Paused** and preserves the selections. **Resume** reevaluates the current output.
 
 ## Volume rollback
 

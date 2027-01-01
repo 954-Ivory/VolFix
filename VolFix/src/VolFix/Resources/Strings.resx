@@ -16,6 +16,12 @@
   <data name="Devices" xml:space="preserve">
     <value>Devices</value>
   </data>
+  <data name="ActivateDevice" xml:space="preserve">
+    <value>Activate · {0}</value>
+  </data>
+  <data name="DeactivateDevice" xml:space="preserve">
+    <value>Deactivate · {0}</value>
+  </data>
   <data name="NoDevices" xml:space="preserve">
     <value>No Bluetooth audio devices</value>
   </data>
@@ -26,16 +32,16 @@
     <value>{0}    ·   Connected</value>
   </data>
   <data name="Pause" xml:space="preserve">
-    <value>Pause repair</value>
+    <value>Pause</value>
   </data>
   <data name="Resume" xml:space="preserve">
-    <value>Resume repair</value>
+    <value>Resume</value>
   </data>
   <data name="Reactivate" xml:space="preserve">
     <value>Reactivate</value>
   </data>
-  <data name="EnableCurrent" xml:space="preserve">
-    <value>Repair current device</value>
+  <data name="ActivateCurrent" xml:space="preserve">
+    <value>Activate current device</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh devices</value>
@@ -49,8 +55,8 @@
   <data name="WaitingForOutput" xml:space="preserve">
     <value>Waiting for Bluetooth audio</value>
   </data>
-  <data name="Disabled" xml:space="preserve">
-    <value>Repair off</value>
+  <data name="Inactive" xml:space="preserve">
+    <value>Inactive</value>
   </data>
   <data name="Active" xml:space="preserve">
     <value>Active</value>

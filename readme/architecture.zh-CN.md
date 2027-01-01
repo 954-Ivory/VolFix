@@ -20,13 +20,17 @@ flowchart LR
 - [TrayModel](../VolFix/src/VolFix/ViewModels/TrayModel.cs) 在 WPF 主线程接收状态快照，更新菜单、悬停提示和托盘状态点。用户选择通过 [LocalData](../VolFix/src/VolFix/Storage/LocalData.cs) 保存。
 - [AudioEngine](../VolFix/src/VolFix/Audio/AudioEngine.cs) 在后台线程管理音频对象。打开菜单、默认输出变化和设备增减都会请求刷新，此外每 15 秒重新枚举一次。
 - [DeviceCatalog](../VolFix/src/VolFix/Audio/DeviceCatalog.cs) 将 [BluetoothInventory](../VolFix/src/VolFix/Audio/BluetoothInventory.cs) 读取的 Windows 配对记录与立体声或 LE Audio 输出关联，用蓝牙地址或设备容器 ID 匹配，同一设备优先保留默认、已连接的输出。只有免提通道的设备会被过滤。
-- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) 只绑定已勾选且已连接的默认多媒体输出。切换输出、暂停修复或重新激活时，旧会话释放播放器和音量监听。新会话从独立的策略状态开始。
+- [RepairSession](../VolFix/src/VolFix/Audio/RepairSession.cs) 只绑定已连接且在 **设备** 中勾选的默认多媒体输出。切换输出、选择 **暂停** 或 **重新激活** 时，旧会话释放播放器和音量监听。新会话从独立的策略状态开始。
 
 ## 媒体会话
 
 [SilentPlayer](../VolFix/src/VolFix/Audio/SilentPlayer.cs) 用 Windows MediaPlayer 循环播放两秒的全零 PCM。其他媒体进入播放或切换状态时，VolFix 关闭媒体卡片上唯一启用的停止控件并取消待处理的音量写入。静音循环与卡片显示分别管理。
 
-其他媒体暂停后，默认等待 500 毫秒再请求显示卡片。只有 Windows 当前选中 VolFix 且本地播放状态为播放中，才会显示绿点。Windows 负责分配媒体键。调大恢复延迟可以减少切歌期间的卡片切换。
+其他媒体暂停后，默认等待 500 毫秒再请求显示卡片。当 Windows 选中 VolFix，且系统媒体会话和本地播放器都处于播放状态时，托盘显示绿色的 **已激活**。Windows 负责分配媒体键。调大恢复延迟可以减少切歌期间的卡片切换。
+
+### 激活与暂停
+
+**激活** 和 **取消激活** 只改变一台设备的勾选状态。**未激活** 表示当前蓝牙输出尚未勾选。已勾选的设备可能尚未连接，或正在等待成为默认输出。**重新激活** 会重建当前会话，清除待处理的音量调整。选择 **暂停** 后，全局状态变为 **已暂停**，所有设备的勾选都会保留。**恢复** 时会重新判断当前输出是否符合激活条件。
 
 ## 音量回退
 
